@@ -105,7 +105,6 @@ def add(path: str = typer.Argument(..., help="Абсолютный путь к �
 def list_targets():
     """Показать все зарегистрированные цели."""
     res = send_to_daemon({"command": "LIST"})
-    
     if res.get("status") == "error":
         console.print(f"[bold red]{res.get('message')}[/bold red]")
         return
@@ -114,7 +113,7 @@ def list_targets():
     table = Table(title="Зарегистрированные цели", border_style="cyan")
     table.add_column("№", justify="right", style="dim")
     table.add_column("Абсолютный путь", style="white")
-
+    
     for i, p in enumerate(paths, 1):
         table.add_row(str(i), p)
 
@@ -127,7 +126,7 @@ def nuke(
 ):
     """[bold red]АКТИВИРОВАТЬ ПРОТОКОЛ УНИЧТОЖЕНИЯ[/bold red]."""
     if not force:
-        confirm = typer.confirm("[bold red]ВНИМАНИЕ![/bold red] Вы собираетесь удалить все цели. Продолжить?", default=False)
+        confirm = typer.confirm("ВНИМАНИЕ! Вы собираетесь удалить все цели. Продолжить?", default=False)
         if not confirm:
             raise typer.Abort()
 
@@ -139,7 +138,7 @@ def nuke(
     with console.status("[bold red]Выполнение протокола уничтожения...[/bold red]"):
         res = send_to_daemon(payload)
         
-    if "OK" in res.get("message", ""):
+    if "DONE" in res.get("message", ""):
         console.print("\n[bold green]Все цели успешно зачищены.[/bold green]")
     else:
         console.print(f"\n[bold red]Провал протокола:[/bold red] {res.get('message')}")

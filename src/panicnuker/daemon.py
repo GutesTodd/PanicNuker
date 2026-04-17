@@ -36,7 +36,9 @@ class PanicDaemon:
             elif command == "NUKE":
                 await self._handle_nuke(request, writer)
             elif command == "ADD":
-                
+                await self._handle_add_path(request, writer)
+            elif command == "LIST":
+                await self._handle_list_path(request, writer)
             elif command == "REGISTER":
                 await self._handle_register(request, writer)
             else:
@@ -91,7 +93,6 @@ class PanicDaemon:
                 service.execute_nuke, 
                 secure_wipe=secure_wipe
             )
-            writer.write(f"DONE: {result_message}".encode('utf-8'))
         except Exception as e:
             writer.write(f"ERROR during execution: {str(e)}".encode('utf-8'))
         writer.write(result_message.encode('utf-8'))
@@ -106,8 +107,26 @@ class PanicDaemon:
             writer.write(b'{"status": "error", "message": "Storage already exists"}')
             
     async def _handle_add_path(self, request: dict, writer: asyncio.StreamWriter) -> None:
+        if not self._is_session_valid() or not self._cached_password:
+            writer.write(b"ERROR: Unauthorized. Run 'pb auth' first.")
+            return
         
+        service = PanicService(self._cached_password)
+        service.add_target(request.get("path"))
+        writer.write(b'{"status": "ok", "message": "OK: Path added in storage"}')
             
+    async def _handle_list_path(self, request: dict, writer: asyncio.StreamWriter) -> None:
+        if not self._is_session_valid() or not self._cached_password:
+            writer.write(b"ERROR: Unauthorized. Run 'pb auth' first.")
+            return
+        
+        service = PanicService(self._cached_password)
+        response_dict = {
+            "status": "ok",
+            "paths": service.get_all_targets()
+        }
+        response_json = json.dumps(response_dict)
+        writer.write(response_json.encode('utf-8'))        
             
             
 def main():

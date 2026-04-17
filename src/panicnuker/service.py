@@ -8,16 +8,17 @@ class PanicService:
     def __init__(self, password: str):
         self.storage = EncryptedStorage(password)
         
-    def get_all_targets(self) -> List[TargetDirectoryPath]:
+    def get_all_targets(self) -> list[str]:
         raw_paths = self.storage.load()
-        return [TargetDirectoryPath(Path(p)) for p in raw_paths]
+        return [str(Path(p).absolute()) for p in raw_paths]
 
     def execute_nuke(self, secure_wipe: bool = False) -> str:
         try:
             targets = self.get_all_targets()
             fs = FileSystemOperator(secure_wipe=secure_wipe)
             for target in targets:
-                fs.remove(target)
+                fs.remove(TargetDirectoryPath(path=Path(target)))
+            self.storage.save([])
             return f"Успешно удалено объектов: {len(targets)}"
         except Exception as e:
             return f"Ошибка при выполнении: {str(e)}"
